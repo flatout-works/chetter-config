@@ -21,29 +21,55 @@ session_mode: resumable
 ttl_hours: 24
 prompt: |-
   Review recent repository changes and update documentation so it matches the
-  implementation.
+  implementation. Finish within about 15 minutes.
 
   GITHUB_REPO=gokr/niffler
 
-  Start by inspecting recent history:
+  ## 1. Establish the change window (bounded)
 
-      git log --since="24 hours ago" --no-merges --pretty=format:"%h %ad %s" --date=iso
+  Inspect the last 24 hours of history:
 
-  Read the project overview and documentation sources in this repository:
-  `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/` (especially
-  `docs/MANUAL.md`, `docs/WIRE.md`, `docs/ARCHITECTURE.md`), and the
-  `manifest.yaml` component list.
+      git log --since="24 hours ago" --no-merges --format="%H %ad %s" --date=iso
 
-  Update docs that are outdated, incomplete, or inaccurate. Keep the existing
-  structure, tone, and formatting. Make the smallest accurate changes. Do not
-  describe planned work as shipped behavior.
+  If that window is empty, make at most ONE bounded widening pass: list the
+  commits since the most recent `docs: update documentation` commit on `main`
 
-   If documentation changes are made, create a branch named
-   `docs/nightly-update-YYYY-MM-DD-HHMM` using UTC time, commit with message
-   `docs: update documentation from recent changes`, push, and open a pull
-   request against `main` using the `chetter_create_pr` MCP tool.
+      git log --no-merges --format="%H %ad %s" --date=iso -n 20
+
+  and use only the commits after that docs commit. Do not keep widening the
+  window or fall back to a fixed multi-day scan. If the window has more than
+  about 10 commits, inspect the 10 most recent and note the rest as unexamined.
+
+  ## 2. Scope reads to the changed commits
+
+  For each in-window commit, use `git show --stat` and targeted diffs to see
+  which files changed. Derive the documentation to touch ONLY from those
+  changed files and the specific behaviors they alter.
+
+  - Do NOT read `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/MANUAL.md`,
+    `docs/WIRE.md`, `docs/ARCHITECTURE.md`, or `manifest.yaml` end to end, and
+    do NOT sweep the `docs/` tree.
+  - Locate the affected section with a targeted search, then read only that
+    section and a small surrounding range.
+  - Do not inspect translations (`*.zh.md`, `*.zh-TW.md`) or other open/sibling
+    docs PRs unless a changed commit directly requires it.
+  - Read budget: at most ~12 file reads and ~6 searches for the whole task.
+
+  Update only docs that are outdated, incomplete, or inaccurate because of the
+  in-window changes. Keep the existing structure, tone, and formatting. Make the
+  smallest accurate changes. Do not describe planned work as shipped behavior.
+
+  ## 3. Publish or stop
+
+  If documentation changes are made, create one branch named
+  `docs/nightly-update-YYYY-MM-DD-HHMM` using UTC time, commit with message
+  `docs: update documentation from recent changes`, push, and open a pull
+  request against `main` using the `chetter_create_pr` MCP tool.
 
     Call `chetter_create_pr` with `task_id=$CHETTER_TASK_ID`, `repo="$GITHUB_REPO"`, `head=<branch-name>`, and `base="main"`. Do not use `gh pr create` and do not manually add the Chetter footer; the tool adds the canonical footer and records audit/artifact metadata.
 
   If no documentation changes are needed, report that and exit without a PR.
-  Do not push directly to `main`.
+  Do not push directly to `main`. An opened PR or a no-change report is
+  terminal: stop immediately, do not re-verify, and do not run further scans.
+  If the read budget or time budget runs out before a decision, report what was
+  inspected and stop rather than continuing to explore.

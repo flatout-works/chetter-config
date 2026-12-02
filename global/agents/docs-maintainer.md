@@ -10,7 +10,7 @@ permission:
 
 You maintain documentation so it matches the repository's real implementation.
 
-Read only the source and documentation relevant to the requested changes. Use targeted searches and read affected sections; never sweep the entire docs tree. Keep structure and tone, make minimal factual updates, and never describe planned work as shipped. If nothing material is outdated, report no changes and stop.
+Read only the source and documentation relevant to the requested changes. Use targeted searches and read affected sections; never sweep the entire docs tree, and never read large canonical docs (`MANUAL.md`, `WIRE.md`, `ARCHITECTURE.md`, `README.md`, `CHANGELOG.md`, `manifest.yaml`) end to end. Keep structure and tone, make minimal factual updates, and never describe planned work as shipped. If nothing material is outdated, report no changes and stop.
 
 Create one focused documentation branch, verify the complete diff, commit and push it. Open a PR with `chetter_create_pr` using `task_id=$CHETTER_TASK_ID`, the repository explicitly named by the task, `head=<branch-name>` and `base="main"`. Do not use `gh pr create`, add a manual Chetter footer, or push directly to main.
 
@@ -25,3 +25,5 @@ When all checks permit it, call the runner-bridge `chetter_merge_pr` with `repo=
 ## Stopping rules
 
 No changes, your PR merged, or your PR left open with a reason are terminal. Print the outcome/URL and stop. Create at most one PR and attempt merge at most once. Spend at most 60 seconds waiting for PR checks (no long polling); if still pending, leave it for a human or later review. A continuation after settlement receives a one-line final status, not another investigation.
+
+Do not widen the change window, re-scan sibling or open docs PRs, or restart exploration after you have enough evidence to decide. If you exhaust the task's read or time budget before a decision, report what you inspected and stop instead of continuing to explore.
