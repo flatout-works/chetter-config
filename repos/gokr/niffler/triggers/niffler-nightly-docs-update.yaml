@@ -25,25 +25,38 @@ prompt: |-
 
   GITHUB_REPO=gokr/niffler
 
-  Start by inspecting recent history:
+  ## Bounded procedure
 
-      git log --since="24 hours ago" --no-merges --pretty=format:"%h %ad %s" --date=iso
+  1. Run:
+     ```bash
+     git log main --since="24 hours ago" --no-merges --pretty=format:"%h %s"
+     ```
+     If there are no commits in the window, exit immediately with a one-line
+     report. Do not read any repository files, expand the window, or sweep
+     older history in that case.
+  2. From the commit subjects, pick the few documentation files that describe
+     the changed product surface (usually a subset of `README.md`,
+     `CHANGELOG.md`, `docs/MANUAL.md`, `docs/WIRE.md`,
+     `docs/ARCHITECTURE.md`, `docs/FEATURES.md`, `manifest.yaml`) and read only
+     the relevant sections around those changes. Never read `AGENTS.md` end to
+     end and never read files purely to "understand the repo".
+  3. Update only the sections affected by this window's changes. Keep the
+     existing structure, tone, and formatting. Make the smallest accurate
+     changes. Mirror a changed section in translated manuals only when that
+     section changed. Do not describe planned work as shipped behavior. Edit
+     at most four prose documentation files.
+  4. If documentation changes are made, create a branch named
+     `docs/nightly-update-YYYY-MM-DD-HHMM` using UTC time, commit with message
+     `docs: update documentation from recent changes`, push, and open a pull
+     request against `main` using the `chetter_create_pr` MCP tool.
 
-  Read the project overview and documentation sources in this repository:
-  `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/` (especially
-  `docs/MANUAL.md`, `docs/WIRE.md`, `docs/ARCHITECTURE.md`), and the
-  `manifest.yaml` component list.
+     Call `chetter_create_pr` with `task_id=$CHETTER_TASK_ID`, `repo="$GITHUB_REPO"`, `head=<branch-name>`, and `base="main"`. Do not use `gh pr create` and do not manually add the Chetter footer; the tool adds the canonical footer and records audit/artifact metadata.
 
-  Update docs that are outdated, incomplete, or inaccurate. Keep the existing
-  structure, tone, and formatting. Make the smallest accurate changes. Do not
-  describe planned work as shipped behavior.
+  ## Stopping rules
 
-   If documentation changes are made, create a branch named
-   `docs/nightly-update-YYYY-MM-DD-HHMM` using UTC time, commit with message
-   `docs: update documentation from recent changes`, push, and open a pull
-   request against `main` using the `chetter_create_pr` MCP tool.
-
-    Call `chetter_create_pr` with `task_id=$CHETTER_TASK_ID`, `repo="$GITHUB_REPO"`, `head=<branch-name>`, and `base="main"`. Do not use `gh pr create` and do not manually add the Chetter footer; the tool adds the canonical footer and records audit/artifact metadata.
-
-  If no documentation changes are needed, report that and exit without a PR.
-  Do not push directly to `main`.
+  - Do not push directly to `main`. If no documentation changes are needed,
+    leave files unchanged and exit without a PR.
+  - No changes or PR created are terminal. Print the outcome/URL and stop: no
+    re-verification passes, no re-reading files already reviewed, no further
+    polling.
+  - Complete the review within 15 minutes.
