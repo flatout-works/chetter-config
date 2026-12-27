@@ -17,10 +17,16 @@ model_id: syn:large:text
 timeout_sec: 3600
 # Bounded review procedure: full-file reads of every changed file and
 # unconditional full-suite verification caused broad exploration and high
-# token use on large or docs-only PRs.
+# token use on large or docs-only PRs. Explicitly override the generic
+# pr_review fallback checklist (which asks to read every changed file end
+# to end) so it cannot re-expand the review.
 prompt: |-
   Review pull request $PR_NUMBER in $GITHUB_REPO. Finish within the task
   timeout; an unfinished review posts nothing and wastes the run.
+
+  This bounded procedure supersedes any generic PR review checklist appended
+  below. Where it conflicts (for example reading every changed file end to
+  end or running full-suite checks), follow this procedure instead.
 
   ## Bounded procedure
 
